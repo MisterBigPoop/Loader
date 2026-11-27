@@ -14,34 +14,42 @@ jobs:
       - name: Download project
         uses: actions/checkout@v4
 
+      - name: Extract ZIP
+        run: |
+          unzip -o Loader-GitHub-Project.zip -d project
+          echo "Содержимое архива:"
+          find project -maxdepth 4 -type f | head -100
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
 
-      - name: Find project and build APK
+      - name: Build APK
         run: |
-          PROJECT_DIR=$(find . -name settings.gradle -o -name settings.gradle.kts | head -n 1)
-          if [ -z "$PROJECT_DIR" ]; then
-            PROJECT_DIR=$(find . -name build.gradle -o -name build.gradle.kts | head -n 1)
+          FILE=$(find project -type f \( -name settings.gradle -o -name settings.gradle.kts \) | head -1)
+          if [ -z "$FILE" ]; then
+            FILE=$(find project -type f \( -name build.gradle -o -name build.gradle.kts \) | head -1)
           fi
-          if [ -z "$PROJECT_DIR" ]; then
-            echo "Gradle project not found!"
-            find . -maxdepth 4 -type f
+          if [ -z "$FILE" ]; then
+            echo "В архиве не найден Gradle-проект."
             exit 1
           fi
-          cd "$(dirname "$PROJECT_DIR")"
+          cd "$(dirname "$FILE")"
           gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Loader-APK
-          path: '**/build/outputs/apk/**/*.apk'
+          path: project/**/build/outputs/apk/**/*.apk
           if-no-files-found: error
